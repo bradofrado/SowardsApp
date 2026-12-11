@@ -1,4 +1,3 @@
-/* eslint-disable no-await-in-loop -- ok*/
 import type { DbTransaction } from "db/lib/prisma";
 import { prisma } from "db/lib/prisma";
 import type {
@@ -44,71 +43,71 @@ export async function getTransactions(
   userId: string,
   pagination?: { start: number; count?: number },
 ): Promise<SpendingRecord[] | PaginatedResponse<SpendingRecord>> {
-  const allTransactionSync = await makeLoginRequest(
-    userId,
-    getTransactionsSync,
-  );
+  // const allTransactionSync = await makeLoginRequest(
+  //   userId,
+  //   getTransactionsSync,
+  // );
 
-  for (const transactionSync of allTransactionSync) {
-    // Update login cursor
-    await updateExternalLoginCursor({
-      db: prisma,
-      accessToken: transactionSync.accessToken,
-      cursor: transactionSync.cursor,
-    });
+  // for (const transactionSync of allTransactionSync) {
+  //   // Update login cursor
+  //   await updateExternalLoginCursor({
+  //     db: prisma,
+  //     accessToken: transactionSync.accessToken,
+  //     cursor: transactionSync.cursor,
+  //   });
 
-    // Add new transactions
-    await createSpendingRecords({
-      db: prisma,
-      userId,
-      spendingRecords: transactionSync.added.map((transaction) => ({
-        transactionId: transaction.transaction_id,
-        amount: transaction.amount,
-        date: new Date(transaction.date),
-        recordDate: new Date(transaction.date),
-        description: transaction.name,
-        transactionCategories: [],
-        accountId: transaction.account_id,
-        isTransfer: false,
-      })),
-    });
+  //   // Add new transactions
+  //   await createSpendingRecords({
+  //     db: prisma,
+  //     userId,
+  //     spendingRecords: transactionSync.added.map((transaction) => ({
+  //       transactionId: transaction.transaction_id,
+  //       amount: transaction.amount,
+  //       date: new Date(transaction.date),
+  //       recordDate: new Date(transaction.date),
+  //       description: transaction.name,
+  //       transactionCategories: [],
+  //       accountId: transaction.account_id,
+  //       isTransfer: false,
+  //     })),
+  //   });
 
-    // Update modified transactions
-    await Promise.all(
-      transactionSync.modified.map(async (transaction) => {
-        const modifiedRecord = await getSpendingRecord({
-          db: prisma,
-          transactionId: transaction.transaction_id,
-        });
+  //   // Update modified transactions
+  //   await Promise.all(
+  //     transactionSync.modified.map(async (transaction) => {
+  //       const modifiedRecord = await getSpendingRecord({
+  //         db: prisma,
+  //         transactionId: transaction.transaction_id,
+  //       });
 
-        if (!modifiedRecord) {
-          return null;
-        }
+  //       if (!modifiedRecord) {
+  //         return null;
+  //       }
 
-        return updateSpendingRecord({
-          db: prisma,
-          userId,
-          spendingRecord: {
-            ...modifiedRecord,
-            amount: transaction.amount,
-            date: new Date(transaction.date),
-            description: transaction.name,
-            accountId: transaction.account_id,
-          },
-        });
-      }),
-    );
+  //       return updateSpendingRecord({
+  //         db: prisma,
+  //         userId,
+  //         spendingRecord: {
+  //           ...modifiedRecord,
+  //           amount: transaction.amount,
+  //           date: new Date(transaction.date),
+  //           description: transaction.name,
+  //           accountId: transaction.account_id,
+  //         },
+  //       });
+  //     }),
+  //   );
 
-    // Remove deleted transactions
-    await Promise.all(
-      transactionSync.removed.map(async (transaction) => {
-        return deleteSpendingRecord({
-          db: prisma,
-          transactionId: transaction.transaction_id,
-        });
-      }),
-    );
-  }
+  //   // Remove deleted transactions
+  //   await Promise.all(
+  //     transactionSync.removed.map(async (transaction) => {
+  //       return deleteSpendingRecord({
+  //         db: prisma,
+  //         transactionId: transaction.transaction_id,
+  //       });
+  //     }),
+  //   );
+  // }
 
   if (pagination) {
     return getPaginatedSpendingRecords({
